@@ -1,8 +1,9 @@
 // Network first: people get your newest update when online, the saved copy when offline.
-const CACHE_NAME = "duka-debt-v7";
+const CACHE_NAME = "duka-debt-v8";
 const FILES_TO_CACHE = [
   "/", "/index.html", "/styles.css", "/app.js", "/config.js", "/manifest.json",
-  "/duka.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"
+  "/js/icons.js", "/js/reports.js", "/js/statement.js",
+  "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", (event) => {

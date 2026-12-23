@@ -30,12 +30,6 @@ button { touch-action: manipulation; }
 .wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 .loading-text { text-align: center; padding: 60px 20px; color: var(--text-soft); }
 
-/* Signature: the striped shop awning */
-.awning { height: 26px; flex: none; position: relative; z-index: 2;
-  background: repeating-linear-gradient(90deg, var(--gold) 0 32px, #FFFFFF 32px 64px);
-  -webkit-mask: radial-gradient(16px at 50% 10px, #000 98%, transparent) 0 0 / 32px 100%, linear-gradient(#000 0 0) top / 100% 11px no-repeat;
-          mask: radial-gradient(16px at 50% 10px, #000 98%, transparent) 0 0 / 32px 100%, linear-gradient(#000 0 0) top / 100% 11px no-repeat; }
-
 /* ---------- Header ---------- */
 .topbar { background: linear-gradient(115deg, var(--forest), #007A48 70%, #0E9F5E); color: #fff; padding: env(safe-area-inset-top) 0 22px; }
 .topbar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; }
@@ -255,3 +249,43 @@ main.wrap { flex: 1; padding-top: 16px; padding-bottom: 96px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .chama-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px; margin: 4px 0; }
 .founder-badge { display: inline-block; margin-bottom: 8px; padding: 3px 12px; border-radius: 20px; background: var(--gold); color: var(--gold-ink); font-weight: 800; font-size: .8rem; }
+
+/* ---------- v4: navigation, reports, photo ---------- */
+.ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; flex: none; }
+.topbar { background: #043D29; border-bottom: 3px solid var(--gold); padding-bottom: 14px; }
+.name-badge { background: rgba(255,255,255,.1); color: #fff; }
+.header-btn { display: inline-flex; align-items: center; justify-content: center; }
+.total-card, .week-summary-item, .customer-row, .chama-row, .panel, .stat { border-radius: 12px; }
+.primary { box-shadow: none; }
+.primary:active { box-shadow: none; }
+.tabs { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; margin: 0; max-width: none; grid-template-columns: repeat(3, 1fr); border-radius: 0; border-top: 1px solid var(--line); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
+.tab-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px; border-radius: 10px; font-size: .78rem; }
+.tab-btn .ic { width: 22px; height: 22px; }
+.tab-btn.active { background: var(--surface-2); color: var(--brand); }
+.fab { bottom: calc(76px + env(safe-area-inset-bottom)); border: 0; border-radius: 14px; }
+.site-foot { padding-bottom: calc(160px + env(safe-area-inset-bottom)); border-top-width: 3px; }
+.toast-wrap { z-index: 100; }
+.stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stat, .panel { background: var(--surface); border: 1px solid var(--line); padding: 14px; min-width: 0; }
+.stat span { display: block; font-size: .8rem; font-weight: 600; color: var(--text-soft); }
+.stat strong { display: block; font: 800 1.25rem var(--display); overflow-wrap: anywhere; }
+.report-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.panel h2 { margin: 0 0 10px; font: 800 1.05rem var(--display); }
+.bar-row { margin-bottom: 10px; }
+.bar-head { display: flex; justify-content: space-between; gap: 10px; font-size: .88rem; }
+.bar-head span { min-width: 0; overflow-wrap: anywhere; }
+.bar-track { height: 8px; margin-top: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.bar-track span { display: block; height: 100%; background: var(--brand); }
+.auth-screen { background: #043D29; }
+.auth-photo { margin: 16px auto 0; max-width: 520px; }
+.auth-hero .auth-photo img { display: block; width: 100%; max-width: none; height: 190px; margin: 0; object-fit: cover; border-radius: 14px; }
+.auth-photo figcaption { font-size: .72rem; color: #BFE6D3; text-align: right; margin-top: 4px; }
+@media (min-width: 900px) {
+  .tabs { position: static; max-width: 520px; margin: 14px auto 0; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 14px; padding: 5px; }
+  .tab-btn { flex-direction: row; gap: 8px; min-height: 44px; font-size: .95rem; }
+  .fab { bottom: 20px; }
+  .site-foot { padding-bottom: 100px; }
+  .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .auth-hero .auth-photo img { height: 340px; }
+}

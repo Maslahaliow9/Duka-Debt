@@ -519,6 +519,7 @@ function render() {
   const shopName = getShopName();
   const chamaName = getChamaName();
   const isChama = state.tab === 'chama';
+  const isReports = state.tab === 'reports';
   const dark = document.documentElement.dataset.theme === 'dark';
 
   // Keep what was typed in open forms when the screen redraws.
@@ -527,6 +528,7 @@ function render() {
   const sheetScroll = root.querySelector('.sheet')?.scrollTop || 0;
 
   let fabHtml = '<button class="fab" id="fab-add">+ Add customer</button>';
+  if (isReports) fabHtml = '';
   if (isChama) {
     fabHtml = state.chama.years.length
       ? '<button class="fab" id="fab-add-member">+ Add member</button>'
@@ -538,24 +540,22 @@ function render() {
       <div class="wrap">
         <h1 class="brandmark"><img src="icon-192.png" alt="">Duka Debt</h1>
         <div class="top-actions">
-          <button class="header-btn" id="theme-btn" aria-label="${dark ? 'Use light colours' : 'Use dark colours'}">${dark ? '☀️' : '🌙'}</button>
+          <button class="header-btn" id="theme-btn" aria-label="${dark ? 'Use light colours' : 'Use dark colours'}">${icon(dark ? 'sun' : 'moon')}</button>
           <button class="header-btn" id="signout-btn">Sign out</button>
         </div>
         <div class="name-row">
-          <button class="name-badge" id="shop-name-edit">${shopName ? '🏪 ' + escapeHtml(shopName) + ' ✏️' : '+ Add your shop name'}</button>
-          ${isChama ? `<button class="name-badge" id="chama-name-edit">${chamaName ? '🤝 ' + escapeHtml(chamaName) + ' ✏️' : '+ Name your chama'}</button>` : ''}
+          <button class="name-badge" id="shop-name-edit">${shopName ? escapeHtml(shopName) + ' ' + icon('edit') : '+ Add your shop name'}</button>
+          ${isChama ? `<button class="name-badge" id="chama-name-edit">${chamaName ? escapeHtml(chamaName) + ' ' + icon('edit') : '+ Name your chama'}</button>` : ''}
         </div>
       </div>
     </header>
-    <div class="awning"></div>
-    <div class="wrap">
-      <nav class="tabs">
-        <button class="tab-btn ${!isChama ? 'active' : ''}" id="tab-debt">Duka Debt</button>
-        <button class="tab-btn ${isChama ? 'active' : ''}" id="tab-chama">Mama Chama</button>
-      </nav>
-    </div>
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab-btn ${!isChama && !isReports ? 'active' : ''}" id="tab-debt">${icon('people')}<span>Customers</span></button>
+      <button class="tab-btn ${isChama ? 'active' : ''}" id="tab-chama">${icon('group')}<span>Mama Chama</span></button>
+      <button class="tab-btn ${isReports ? 'active' : ''}" id="tab-reports">${icon('chart')}<span>Reports</span></button>
+    </nav>
     <main class="wrap">
-      ${state.loading ? '<div class="loading-text">Loading…</div>' : (isChama ? renderChamaBody() : renderDashboardBody())}
+      ${state.loading ? '<div class="loading-text">Loading…</div>' : (isChama ? renderChamaBody() : isReports ? renderReportsBody() : renderDashboardBody())}
       <div class="founder-link-wrap">
         <button class="link-btn" id="founder-link">About the founder</button>
       </div>
@@ -578,10 +578,14 @@ function render() {
   document.getElementById('tab-debt').onclick = () => { state.tab = 'debt'; render(); };
   document.getElementById('tab-chama').onclick = () => { state.tab = 'chama'; render(); };
 
+  document.getElementById('tab-reports').onclick = () => { state.tab = 'reports'; render(); };
+
   const chamaNameEdit = document.getElementById('chama-name-edit');
   if (chamaNameEdit) chamaNameEdit.onclick = setChamaName;
 
-  if (!isChama) {
+  if (isReports) {
+    if (!state.loading) wireReports();
+  } else if (!isChama) {
     const fabAdd = document.getElementById('fab-add');
     if (fabAdd) fabAdd.onclick = () => { state.showAddCustomer = true; render(); };
     if (!state.loading) wireDashboard();
@@ -636,7 +640,6 @@ function renderCustomerRows() {
 
   if (!state.customers.length) {
     return `<div class="empty-state">
-      <img src="duka.svg" alt="">
       <div class="big">No customers yet</div>
       Tap "Add customer" to record who owes you.
     </div>`;
@@ -691,7 +694,7 @@ function renderDashboardBody() {
       <section>
         <div class="tool-row">
           <div class="section-label">Your customers</div>
-          ${state.customers.length ? '<button class="link-btn" id="backup-btn">⬇️ Download list</button>' : ''}
+          ${state.customers.length ? '<button class="link-btn" id="backup-btn">Download list</button>' : ''}
         </div>
         <div class="search-bar"><input id="search" type="search" placeholder="Search name or phone" aria-label="Search customers" value="${escapeHtml(state.search)}"></div>
         <div class="chip-row">${chip('all', 'All')}${chip('owing', 'Owing')}${chip('settled', 'Settled')}</div>
@@ -1482,7 +1485,7 @@ function renderCustomerSheet() {
         return `
         <div class="debt-line ${isFullyPaid ? 'paid' : ''}">
           <div>
-            <div>${money(d.amount)} <button class="inline-edit delete-debt" data-id="${d.id}" aria-label="Delete this debt">🗑</button></div>
+            <div>${money(d.amount)} <button class="inline-edit delete-debt" data-id="${d.id}" aria-label="Delete this debt">${icon('trash')}</button></div>
             <div class="desc">${new Date(d.created_at).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
             ${d.description ? `<div class="desc">${escapeHtml(d.description)}</div>` : ''}
             ${progressText}
@@ -1504,10 +1507,12 @@ function renderCustomerSheet() {
         <button class="close-x" id="cust-close">&times;</button>
         <h2>${escapeHtml(c.name)}</h2>
         <div class="tool-row">
-          <button class="link-btn" id="cust-edit">✏️ Edit</button>
-          <button class="year-delete" id="cust-delete">🗑 Delete customer</button>
+          <button class="link-btn" id="cust-edit">${icon('edit')} Edit</button>
+          <button class="year-delete" id="cust-delete">${icon('trash')} Delete customer</button>
         </div>
         <div class="section-label">Owes ${money(owed)}</div>
+        ${owed > 0 ? `<button class="primary" id="pay-total">Record payment</button>
+        <div class="button-pair"><button class="ghost" id="share-statement">Share statement</button><button class="ghost" id="print-statement">Print statement</button></div>` : ''}
         ${debtLines}
 
         <div class="section-label" style="margin-top:22px">Add a debt</div>
@@ -1523,7 +1528,7 @@ function renderCustomerSheet() {
 
         ${waLink ? `<a class="whatsapp-btn" href="${waLink}" target="_blank" rel="noopener">Send WhatsApp reminder</a>` : ''}
         ${c.phone && owed > 0 ? `<button class="ghost" id="sms-remind">Send SMS reminder</button>` : ''}
-        ${c.phone ? `<a class="call-btn" href="tel:${escapeHtml(c.phone.replace(/[^0-9+]/g, ''))}">📞 Call</a>` : ''}
+        ${c.phone ? `<a class="call-btn" href="tel:${escapeHtml(c.phone.replace(/[^0-9+]/g, ''))}">${icon('phone')} Call</a>` : ''}
       </div>
     </div>
   `;
@@ -1545,6 +1550,13 @@ function wireCustomerSheet() {
   document.querySelectorAll('.delete-debt').forEach(btn => {
     btn.onclick = () => deleteDebt(btn.dataset.id);
   });
+
+  const payTotal = document.getElementById('pay-total');
+  if (payTotal) {
+    payTotal.onclick = () => recordCustomerPayment(c);
+    document.getElementById('share-statement').onclick = () => shareStatement(c);
+    document.getElementById('print-statement').onclick = () => printStatement(c);
+  }
 
   const smsBtn = document.getElementById('sms-remind');
   if (smsBtn) {
@@ -1681,12 +1693,11 @@ function renderAuthScreen() {
   const isSignup = state.authMode === 'signup';
   return `
     <div class="auth-screen">
-      <div class="awning"></div>
       <div class="auth-grid">
         <div class="auth-hero">
           <h1>Duka Debt</h1>
           <p>Know who owes you, and get paid. No more torn notebooks.</p>
-          <img src="duka.svg" alt="A shopkeeper at her duka">
+          <figure class="auth-photo"><img src="https://images.pexels.com/photos/30848031/pexels-photo-30848031.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="A shopkeeper in a small, well-stocked shop" onerror="this.parentNode.remove()"><figcaption>Photo: Kalz Michael / Pexels</figcaption></figure>
         </div>
         <form class="auth-card" id="auth-form" novalidate>
           <h2>${isSignup ? 'Create your account' : 'Welcome back'}</h2>
