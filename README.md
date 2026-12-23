@@ -74,3 +74,4 @@ customer, add a debt, and try the "Remind on WhatsApp" button.
 - Let a shop owner edit/delete a customer or a debt they entered by mistake
 - A simple stock list, so "what they owe" can link to "what they bought"
 - Multiple staff logins for one shop (the "Business" tier from the pricing plan)
+
