@@ -281,3 +281,13 @@ button.danger:hover { background: var(--bad-bg); }
 .tick-circle { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-c); display: grid; place-items: center;
   color: #fff; font-weight: 800; font-size: 15px; transition: all .15s; background: var(--surface); }
 .chama-tick.ticked .tick-circle, .bulk-tick.ticked .tick-ci
+
+/* ===== site footer (outside the app) ===== */
+.site-foot{max-width:520px;margin:0 auto;background:linear-gradient(160deg,#0A6B54,#062E26);color:#fff;text-align:center;padding:44px 20px 110px;border-radius:32px 32px 0 0;font-family:Inter,system-ui,sans-serif}
+.site-foot h4{margin:0 0 16px;font:700 1.1rem Fraunces,serif;letter-spacing:.08em}
+.sf-ic{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-bottom:22px}.sf-ic a{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;transition:.25s}
+.sf-ic a:hover{background:#ffffff26;transform:translateY(-4px)}.sf-ic img{width:28px;height:28px;filter:invert(1)}
+.sf-by{font-size:.92rem;opacity:.92;margin:0 0 14px}.sf-by a{color:#F2A81D;font-weight:700;text-decoration:none}
+.sf-lk{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;font-size:.9rem;font-weight:700}.sf-lk a{color:#fff;text-decoration:none}.sf-lk a:hover{color:#F2A81D}
+.sf-cp{font-size:.78rem;opacity:.75;margin:18px 0 0}
+@media print{.site-foot{display:none}}
