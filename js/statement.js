@@ -43,10 +43,3 @@ async function recordCustomerPayment(c) {
   }
   await refresh();
 }
-
-function printStatement(c) {
-  let area = document.getElementById('print-area');
-  if (!area) { area = document.createElement('div'); area.id = 'print-area'; document.body.appendChild(area); }
-  area.innerHTML = `<pre style="font:13px/1.6 sans-serif;white-space:pre-wrap">${escapeHtml(statementText(c))}</pre>`;
-  window.print();
-}

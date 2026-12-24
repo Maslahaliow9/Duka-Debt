@@ -722,24 +722,7 @@ function wireDashboard() {
     b.onclick = () => { state.filter = b.dataset.filter; render(); };
   });
   const backup = document.getElementById('backup-btn');
-  if (backup) backup.onclick = downloadCustomersCSV;
-}
-
-function downloadCustomersCSV() {
-  const lines = [['Customer', 'Phone', 'Balance (KSh)'].join(',')];
-  state.customers.forEach(c => lines.push([csvEscape(c.name), csvEscape(c.phone || ''), totalOwed(c)].join(',')));
-  saveFile(lines.join('\n'), 'duka-debt-customers.csv');
-}
-
-function saveFile(text, filename) {
-  const url = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8;' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (backup) backup.onclick = customersReport;
 }
 
 function renderAddCustomerSheet() {
@@ -1265,9 +1248,7 @@ function renderExportSheet() {
         <button class="close-x" id="export-close">&times;</button>
         <h2>Export ${chamaName ? escapeHtml(chamaName) + ' ' : ''}${year}</h2>
         <div class="section-label">Every member, all 12 months</div>
-        <button class="primary" id="export-pdf">📄 Download official PDF report</button>
-        <button class="ghost" id="export-print">🖨️ Print / Save as PDF</button>
-        <button class="ghost" id="export-csv">⬇️ Download as CSV (opens in Excel)</button>
+        <button class="primary" id="export-pdf">${icon('down')} Download PDF report</button>
       </div>
     </div>
   `;
@@ -1277,196 +1258,11 @@ function wireExportSheet() {
   const close = () => { state.chama.showExport = false; render(); };
   document.getElementById('export-backdrop').onclick = (e) => { if (e.target.id === 'export-backdrop') close(); };
   document.getElementById('export-close').onclick = close;
-  document.getElementById('export-pdf').onclick = () => downloadChamaPDF(state.chama.selectedYear);
-  document.getElementById('export-print').onclick = () => printChamaYear(state.chama.selectedYear);
-  document.getElementById('export-csv').onclick = () => downloadChamaCSV(state.chama.selectedYear);
-}
-
-function csvEscape(str) {
-  const s = String(str ?? '');
-  if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-  return s;
+  document.getElementById('export-pdf').onclick = () => { chamaReport(state.chama.selectedYear); close(); };
 }
 
 function safeFileSlug(str) {
   return String(str || '').replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-+|-+$/g, '');
-}
-
-function printChamaYear(year) {
-  const shopName = getShopName();
-  const chamaName = getChamaName();
-  const titleName = chamaName || shopName;
-  const members = state.chama.members;
-
-  const headerCells = MONTH_SHORT.map(m => `<th>${m}</th>`).join('');
-  const rows = members.map(m => {
-    const cells = MONTH_SHORT.map((_, i) => {
-      const month = i + 1;
-      const p = findPayment(m.id, year, month);
-      const isPaid = !!(p && p.paid);
-      return `<td>${isPaid ? money(p.amount) : '—'}</td>`;
-    }).join('');
-    const total = chamaMemberYearTotal(m.id, year);
-    return `<tr><td class="pname">${escapeHtml(m.name)}</td>${cells}<td class="ptotal">${money(total)}</td></tr>`;
-  }).join('');
-  const grandTotal = members.reduce((sum, m) => sum + chamaMemberYearTotal(m.id, year), 0);
-  const dateStr = new Date().toLocaleDateString('en-KE', { year: 'numeric', month: 'long', day: 'numeric' });
-
-  const html = `
-    <h1>${titleName ? escapeHtml(titleName) + ' — ' : ''}Mama Chama ${year}</h1>
-    ${chamaName && shopName ? `<div class="print-meta">via ${escapeHtml(shopName)}</div>` : ''}
-    <div class="print-meta">Printed ${dateStr}</div>
-    <table>
-      <thead><tr><th class="pname">Member</th>${headerCells}<th>Total</th></tr></thead>
-      <tbody>${rows}</tbody>
-      <tfoot><tr><td class="pname">Grand total</td><td colspan="12"></td><td class="ptotal">${money(grandTotal)}</td></tr></tfoot>
-    </table>
-    <div class="print-founder">Founded by Maslah Aliow Abdow — Takaba, Mandera</div>
-  `;
-
-  document.getElementById('print-area').innerHTML = html;
-  state.chama.showExport = false;
-  render();
-  setTimeout(() => window.print(), 50);
-}
-
-function downloadChamaCSV(year) {
-  const chamaName = getChamaName();
-  const members = state.chama.members;
-  const header = ['Member', ...MONTH_NAMES, 'Total'];
-  const lines = [header.map(csvEscape).join(',')];
-
-  members.forEach(m => {
-    const cells = MONTH_SHORT.map((_, i) => {
-      const month = i + 1;
-      const p = findPayment(m.id, year, month);
-      const isPaid = !!(p && p.paid);
-      return isPaid ? Number(p.amount) : '';
-    });
-    const total = chamaMemberYearTotal(m.id, year);
-    lines.push([csvEscape(m.name), ...cells, total].join(','));
-  });
-
-  saveFile(lines.join('\n'), `${safeFileSlug(chamaName) || 'mama-chama'}-${year}.csv`);
-
-  state.chama.showExport = false;
-  render();
-}
-
-// ---------- Mama Chama: professional PDF export ----------
-// Builds a colourful, branded PDF (drawn logo, chama name, year, founder
-// credit) using jsPDF + autoTable, in addition to the existing CSV/print.
-function downloadChamaPDF(year) {
-  if (!window.jspdf) {
-    toast('The PDF tool did not load. Check your internet and try again.', 'error');
-    return;
-  }
-
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-  const chamaName = getChamaName() || 'Mama Chama';
-  const shopName = getShopName();
-  const members = state.chama.members;
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-
-  const COLOR = {
-    ink: [4, 61, 41],
-    paper: [255, 255, 255],
-    paperRaised: [239, 250, 243],
-    amber: [255, 194, 31],
-    moss: [0, 122, 72],
-    line: [203, 231, 215],
-    charcoal: [11, 46, 32],
-  };
-
-  function drawHeader() {
-    // Signboard-style banner, matching the app's ink/amber palette.
-    doc.setFillColor(...COLOR.ink);
-    doc.rect(0, 0, pageWidth, 92, 'F');
-    doc.setFillColor(...COLOR.amber);
-    doc.rect(0, 90, pageWidth, 3, 'F');
-
-    // Drawn emblem standing in for the app logo.
-    doc.setFillColor(...COLOR.amber);
-    doc.circle(48, 46, 21, 'F');
-    doc.setTextColor(...COLOR.ink);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(15);
-    doc.text('DD', 48, 51, { align: 'center' });
-
-    doc.setTextColor(...COLOR.paper);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(19);
-    doc.text('Duka Debt', 82, 39);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    doc.text('Mama Chama — Official Contribution Record', 82, 55);
-    if (shopName) {
-      doc.setFontSize(8.5);
-      doc.text(shopName, 82, 68);
-    }
-
-    doc.setTextColor(...COLOR.paper);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(17);
-    doc.text(chamaName, pageWidth - 30, 39, { align: 'right' });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(11);
-    doc.text(`Contribution Year ${year}`, pageWidth - 30, 57, { align: 'right' });
-  }
-
-  function drawFooter(pageNum, pageCount) {
-    doc.setDrawColor(...COLOR.line);
-    doc.setLineWidth(1);
-    doc.line(30, pageHeight - 46, pageWidth - 30, pageHeight - 46);
-    doc.setFont('helvetica', 'italic');
-    doc.setFontSize(9);
-    doc.setTextColor(...COLOR.charcoal);
-    doc.text('Founded by Maslah Aliow Abdow — Takaba, Mandera', 30, pageHeight - 28);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.text(`Page ${pageNum} of ${pageCount}`, pageWidth - 30, pageHeight - 28, { align: 'right' });
-  }
-
-  const head = [['Member', ...MONTH_SHORT, 'Total']];
-  const body = members.map(m => {
-    const cells = MONTH_SHORT.map((_, i) => {
-      const p = findPayment(m.id, year, i + 1);
-      return (p && p.paid) ? money(p.amount) : '—';
-    });
-    return [m.name, ...cells, money(chamaMemberYearTotal(m.id, year))];
-  });
-  const grand = members.reduce((sum, m) => sum + chamaMemberYearTotal(m.id, year), 0);
-
-  doc.autoTable({
-    head,
-    body,
-    foot: [['Grand total', ...Array(12).fill(''), money(grand)]],
-    startY: 112,
-    margin: { top: 100, left: 30, right: 30, bottom: 56 },
-    theme: 'grid',
-    styles: { font: 'helvetica', fontSize: 7.5, textColor: COLOR.charcoal, lineColor: COLOR.line, lineWidth: 0.5, cellPadding: 4 },
-    headStyles: { fillColor: COLOR.ink, textColor: COLOR.paper, fontStyle: 'bold', fontSize: 8, halign: 'center' },
-    footStyles: { fillColor: COLOR.amber, textColor: COLOR.ink, fontStyle: 'bold', fontSize: 8.5 },
-    alternateRowStyles: { fillColor: COLOR.paperRaised },
-    columnStyles: {
-      0: { fontStyle: 'bold', halign: 'left', textColor: COLOR.ink, cellWidth: 92 },
-      13: { fontStyle: 'bold', textColor: COLOR.moss },
-    },
-    didDrawPage: drawHeader,
-  });
-
-  const pageCount = doc.internal.getNumberOfPages();
-  for (let i = 1; i <= pageCount; i++) {
-    doc.setPage(i);
-    drawFooter(i, pageCount);
-  }
-
-  doc.save(`${safeFileSlug(chamaName) || 'mama-chama'}-${year}.pdf`);
-
-  state.chama.showExport = false;
-  render();
 }
 
 function renderCustomerSheet() {
@@ -1512,7 +1308,7 @@ function renderCustomerSheet() {
         </div>
         <div class="section-label">Owes ${money(owed)}</div>
         ${owed > 0 ? `<button class="primary" id="pay-total">Record payment</button>
-        <div class="button-pair"><button class="ghost" id="share-statement">Share statement</button><button class="ghost" id="print-statement">Print statement</button></div>` : ''}
+        <div class="button-pair"><button class="ghost" id="share-statement">Share statement</button><button class="ghost" id="print-statement">Download PDF</button></div>` : ''}
         ${debtLines}
 
         <div class="section-label" style="margin-top:22px">Add a debt</div>
@@ -1555,7 +1351,7 @@ function wireCustomerSheet() {
   if (payTotal) {
     payTotal.onclick = () => recordCustomerPayment(c);
     document.getElementById('share-statement').onclick = () => shareStatement(c);
-    document.getElementById('print-statement').onclick = () => printStatement(c);
+    document.getElementById('print-statement').onclick = () => statementReport(c);
   }
 
   const smsBtn = document.getElementById('sms-remind');

@@ -1,8 +1,8 @@
 // Network first: people get your newest update when online, the saved copy when offline.
-const CACHE_NAME = "duka-debt-v8";
+const CACHE_NAME = "duka-debt-v9";
 const FILES_TO_CACHE = [
   "/", "/index.html", "/styles.css", "/app.js", "/config.js", "/manifest.json",
-  "/js/icons.js", "/js/reports.js", "/js/statement.js",
+  "/js/icons.js", "/js/reports.js", "/js/statement.js", "/js/pdf.js",
   "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"
 ];
 

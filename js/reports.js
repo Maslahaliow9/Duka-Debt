@@ -1,5 +1,5 @@
 // Reports tab: worked out on the phone from the records already loaded.
-function renderReportsBody() {
+function reportFigures() {
   const debts = allDebts();
   const unpaid = debts.filter(d => debtRemaining(d) > 0);
   const total = grandTotal();
@@ -26,6 +26,22 @@ function renderReportsBody() {
   const top = state.customers.filter(c => totalOwed(c) > 0).sort((a, b) => totalOwed(b) - totalOwed(a)).slice(0, 5)
     .map(c => ({ label: c.name, value: totalOwed(c) }));
 
+  return { total, given, back, rate, ages, months, top };
+}
+
+function summaryReport() {
+  const f = reportFigures();
+  const bars = rows => rows.map(r => ({ label: r.label, value: r.value, text: money(r.value) }));
+  downloadReport({
+    title: 'Business summary', subtitle: `${pdfShop()} · ${pdfDate(Date.now())}`, filename: 'duka-debt-summary',
+    stats: [{ label: 'Still owed', value: money(f.total) }, { label: 'Credit given', value: money(f.given) }, { label: 'Paid back', value: money(f.back) }, { label: 'Share paid back', value: f.rate + '%' }],
+    sections: [{ heading: 'How old the unpaid money is', bars: bars(f.ages) }, { heading: 'Credit given by month', bars: bars(f.months) },
+      { heading: 'Who owes the most', bars: bars(f.top), empty: 'Nobody owes you right now.' }],
+  });
+}
+
+function renderReportsBody() {
+  const { total, given, back, rate, ages, months, top } = reportFigures();
   const bars = (rows) => {
     const max = Math.max(1, ...rows.map(r => r.value));
     return rows.map(r => `
@@ -47,18 +63,13 @@ function renderReportsBody() {
       <section class="panel"><h2>Credit given by month</h2>${bars(months)}</section>
       <section class="panel"><h2>Who owes the most</h2>${top.length ? bars(top) : '<p class="hint-text">Nobody owes you right now.</p>'}</section>
       <section class="panel"><h2>Keep a copy of your records</h2>
-        <p class="hint-text">Every debt with its date, amount and balance. Opens in Excel.</p>
-        <button class="ghost" id="full-backup">${icon('down')} Download all records</button></section>
+        <p class="hint-text">Colourful PDF files you can save, print or send.</p>
+        <button class="primary" id="summary-pdf">${icon('down')} Business summary (PDF)</button>
+        <button class="ghost" id="full-backup">${icon('down')} All records (PDF)</button></section>
     </div>`;
 }
 
 function wireReports() {
-  document.getElementById('full-backup').onclick = () => {
-    const lines = [['Customer', 'Phone', 'Date', 'Item', 'Amount', 'Paid', 'Balance'].join(',')];
-    state.customers.forEach(c => c.debts.forEach(d => lines.push([
-      csvEscape(c.name), csvEscape(c.phone || ''), new Date(d.created_at).toLocaleDateString('en-CA'),
-      csvEscape(d.description || ''), Number(d.amount), Number(d.paid_amount || 0), debtRemaining(d),
-    ].join(','))));
-    saveFile(lines.join('\n'), 'duka-debt-all-records.csv');
-  };
+  document.getElementById('full-backup').onclick = allRecordsReport;
+  document.getElementById('summary-pdf').onclick = summaryReport;
 }
